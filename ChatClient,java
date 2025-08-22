@@ -1,0 +1,48 @@
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.io.*;
+import java.net.*;
+
+public class ChatClient {
+    private BufferedReader in;
+    private PrintWriter out;
+    private JFrame frame = new JFrame("Chat App");
+    private JTextArea messageArea = new JTextArea();
+    private JTextField inputField = new JTextField();
+
+    public ChatClient(String serverAddress) throws IOException {
+        Socket socket = new Socket(serverAddress, 12345);
+        in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+        out = new PrintWriter(socket.getOutputStream(), true);
+
+        // GUI setup
+        messageArea.setEditable(false);
+        frame.getContentPane().add(new JScrollPane(messageArea), BorderLayout.CENTER);
+        frame.getContentPane().add(inputField, BorderLayout.SOUTH);
+        frame.setSize(400, 300);
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+        inputField.addActionListener(e -> {
+            out.println(inputField.getText());
+            inputField.setText("");
+        });
+
+        new Thread(() -> {
+            try {
+                String line;
+                while ((line = in.readLine()) != null) {
+                    messageArea.append(line + "\n");
+                }
+            } catch (IOException e) {
+                messageArea.append("Disconnected from server.\n");
+            }
+        }).start();
+    }
+
+    public static void main(String[] args) throws Exception {
+        String serverAddress = JOptionPane.showInputDialog("Enter server IP address:");
+        ChatClient client = new ChatClient(serverAddress);
+        client.frame.setVisible(true);
+    }
+}
